@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carbon Footprint & Sustainability Analytics Platform</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --eco-primary: #0f766e;
+            --eco-primary-dark: #115e59;
+            --eco-accent: #10b981;
+            --eco-bg: #f3f7f5;
+            --eco-card-border: #e2ebe7;
+        }
+        body {
+            background-color: var(--eco-bg);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: #1e293b;
+        }
+        .navbar-eco {
+            background: linear-gradient(135deg, #0f172a 0%, var(--eco-primary-dark) 100%);
+        }
+        .kpi-card {
+            border: 1px solid var(--eco-card-border);
+            border-radius: 0.85rem;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            transition: transform 0.15s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-2px);
+        }
+        .kpi-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 0.75rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+        }
+        .panel-card {
+            border: 1px solid var(--eco-card-border);
+            border-radius: 0.85rem;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            background: #ffffff;
+        }
+        .nav-pills .nav-link.active {
+            background-color: var(--eco-primary);
+        }
+        .nav-pills .nav-link {
+            color: #334155;
+            font-weight: 500;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        .table thead th {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #475569;
+            background-color: #f8fafc;
+            white-space: nowrap;
+        }
+        .badge-high-emission {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+        .badge-normal-emission {
+            background-color: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark navbar-eco sticky-top shadow-sm no-print">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand d-flex align-items-center gap-2 fw-semibold" href="/">
+            <i class="bi bi-leaf-fill text-success-emphasis bg-white rounded-circle p-1"></i>
+            <span>  Carbon Footprint &amp; Sustainability Analytics</span>
+        </a>
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-outline-light btn-sm" id="btnRefreshAll">
+                <i class="bi bi-arrow-clockwise me-1"></i>Refresh Data
+            </button>
+            <a href="/api/reports/export/csv" class="btn btn-success btn-sm" id="btnExportCsv">
+                <i class="bi bi-download me-1"></i>Export CSV
+            </a>
+            <button type="button" class="btn btn-light btn-sm" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i>Print Report
+            </button>
+        </div>
+    </div>
+</nav>
+
+<main class="container-fluid px-4 py-4">
+    <div id="alertBanner" class="alert d-none align-items-center justify-content-between shadow-sm" role="alert">
+        <div id="alertBannerText"></div>
+        <button type="button" class="btn-close" aria-label="Close" onclick="hideBanner()"></button>
+    </div>
+
+    <!-- KPI Summary Cards -->
+    <section class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card kpi-card h-100">
+                <div class="card-body d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small fw-semibold text-uppercase">Total CO2e Emissions</div>
+                        <div class="fs-3 fw-bold mt-1" id="kpiTotalTons">0.00 t</div>
+                        <div class="small text-secondary" id="kpiTotalKg">0.00 kg CO2e</div>
+                    </div>
+                    <div class="kpi-icon bg-success-subtle text-success">
+                        <i class="bi bi-cloud-haze2-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card kpi-card h-100">
+                <div class="card-body d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small fw-semibold text-uppercase">Business Units</div>
+                        <div class="fs-3 fw-bold mt-1" id="kpiBusinessUnits">0</div>
+                        <div class="small text-secondary" id="kpiTopDept">Top emitter: N/A</div>
+                    </div>
+                    <div class="kpi-icon bg-primary-subtle text-primary">
+                        <i class="bi bi-buildings-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card kpi-card h-100">
+                <div class="card-body d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small fw-semibold text-uppercase">High-Emission Items</div>
+                        <div class="fs-3 fw-bold mt-1 text-danger" id="kpiHighAlerts">0</div>
+                        <div class="small text-secondary" id="kpiTotalActivities">Across 0 logged activities</div>
+                    </div>
+                    <div class="kpi-icon bg-danger-subtle text-danger">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card kpi-card h-100">
+                <div class="card-body d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small fw-semibold text-uppercase">Sustainability Status</div>
+                        <div class="mt-1"><span class="badge fs-6" id="kpiStatusBadge">Evaluating</span></div>
+                        <div class="small text-secondary mt-2" id="kpiMomTrend">MoM change: 0.0%</div>
+                    </div>
+                    <div class="kpi-icon bg-info-subtle text-info">
+                        <i class="bi bi-graph-down-arrow"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Charts Row -->
+    <section class="row g-3 mb-4">
+        <div class="col-12 col-lg-5">
+            <div class="card panel-card h-100">
+                <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill text-success me-2"></i>Emissions by Department</h6>
+                    <span class="badge text-bg-light">kg CO2e by Category</span>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="deptEmissionsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+            <div class="card panel-card h-100">
+                <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-activity text-primary me-2"></i>Monthly Emissions Trend</h6>
+                    <span class="badge text-bg-light" id="yoyBadge">Current vs Prior Year</span>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="monthlyTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-3">
+            <div class="card panel-card h-100">
+                <div class="card-header bg-white border-0 pt-3 pb-0 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-pie-chart-fill text-warning me-2"></i>Emissions by Activity</h6>
+                    <span class="badge text-bg-light">Source Share</span>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="categoryShareChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Workspace Navigation Tabs -->
+    <ul class="nav nav-pills mb-3 gap-2 no-print" id="workspaceTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tab-activities-btn" data-bs-toggle="pill" data-bs-target="#tab-activities" type="button" role="tab">
+                <i class="bi bi-lightning-charge me-1"></i>Emission Activities &amp; Log
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-units-btn" data-bs-toggle="pill" data-bs-target="#tab-units" type="button" role="tab">
+                <i class="bi bi-building me-1"></i>Business Units &amp; Departments
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-factors-btn" data-bs-toggle="pill" data-bs-target="#tab-factors" type="button" role="tab">
+                <i class="bi bi-sliders me-1"></i>Emission Factors
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-recommendations-btn" data-bs-toggle="pill" data-bs-target="#tab-recommendations" type="button" role="tab">
+                <i class="bi bi-lightbulb me-1"></i>Reduction Recommendations
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="workspaceTabContent">
+        <!-- TAB 1: Emission Activities & Quick Log Form -->
+        <div class="tab-pane fade show active" id="tab-activities" role="tabpanel">
+            <div class="row g-3">
+                <div class="col-12 col-xl-4 no-print">
+                    <div class="card panel-card">
+                        <div class="card-header bg-white border-0 pt-3">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-plus-circle-fill text-success me-2"></i>Log New Emission Activity</h6>
+                            <small class="text-muted">Electricity, Fuel, Transport, or Operational Usage</small>
+                        </div>
+                        <div class="card-body">
+                            <form id="logActivityForm">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold" for="activityMode">Activity Group</label>
+                                    <select class="form-select" id="activityMode" required>
+                                        <option value="ENERGY">Electricity &amp; Fuel Consumption</option>
+                                        <option value="TRANSPORT">Transportation &amp; Operational Activities</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold" for="actBusinessUnitId">Business Unit</label>
+                                    <select class="form-select" id="actBusinessUnitId" required>
+                                        <option value="">Select department...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold" for="actType">Emission Source / Activity Type</label>
+                                    <select class="form-select" id="actType" required>
+                                        <option value="">Select activity type...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3 d-none" id="vehicleTypeGroup">
+                                    <label class="form-label small fw-semibold" for="actVehicleType">Vehicle / Equipment Type</label>
+                                    <input type="text" class="form-control" id="actVehicleType" maxlength="80" placeholder="e.g., Heavy Diesel Truck, Hybrid Sedan">
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label small fw-semibold" for="actQuantity">Quantity <span id="actUnitHint" class="text-muted"></span></label>
+                                        <input type="number" step="0.01" min="0.01" class="form-control" id="actQuantity" required placeholder="e.g., 1250">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small fw-semibold" for="actDate">Activity Date</label>
+                                        <input type="date" class="form-control" id="actDate" required>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold" for="actDescription">Description</label>
+                                    <input type="text" class="form-control" id="actDescription" maxlength="255" required placeholder="e.g., Assembly Line Shift Power">
+                                </div>
+                                <button type="submit" class="btn btn-success w-100 fw-semibold">
+                                    <i class="bi bi-check2-circle me-1"></i>Calculate &amp; Log Activity
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-xl-8">
+                    <div class="card panel-card">
+                        <div class="card-header bg-white border-0 pt-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <h6 class="fw-bold mb-0"><i class="bi bi-table text-primary me-2"></i>Consumption &amp; Emission Activities</h6>
+                                <small class="text-muted">Automatic CO2e calculation &amp; high-emission threshold flags</small>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 no-print">
+                                <select class="form-select form-select-sm" id="filterUnit" style="width: auto;">
+                                    <option value="">All Departments</option>
+                                </select>
+                                <select class="form-select form-select-sm" id="filterCategory" style="width: auto;">
+                                    <option value="">All Categories</option>
+                                    <option value="ELECTRICITY">Electricity</option>
+                                    <option value="FUEL">Fuel Combustion</option>
+                                    <option value="TRANSPORT">Transportation</option>
+                                    <option value="OPERATIONAL">Operational Activities</option>
+                                </select>
+                                <div class="form-check form-switch d-flex align-items-center ms-1">
+                                    <input class="form-check-input me-1" type="checkbox" id="filterHighOnly">
+                                    <label class="form-check-label small" for="filterHighOnly">High-Emission Only</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive" style="max-height: 460px;">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="sticky-top">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Department</th>
+                                        <th>Category</th>
+                                        <th>Description</th>
+                                        <th class="text-end">Usage</th>
+                                        <th class="text-end">CO2e (kg)</th>
+                                        <th class="text-end">Tons</th>
+                                        <th>Status</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="activitiesTableBody">
+                                    <tr><td colspan="8" class="text-center text-muted py-4">Loading activities...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: Business Units & Organizations -->
+        <div class="tab-pane fade" id="tab-units" role="tabpanel">
+            <div class="row g-3">
+                <div class="col-12 col-xl-4 no-print">
+                    <div class="card panel-card">
+                        <div class="card-header bg-white border-0 pt-3">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-building-add text-primary me-2"></i>Add Business Unit</h6>
+                            <small class="text-muted">Register a new department under an organization</small>
+                        </div>
+                        <div class="card-body">
+                            <form id="addBusinessUnitForm">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold" for="buOrgId">Organization</label>
+                                    <select class="form-select" id="buOrgId" required>
+                                        <option value="">Select organization...</option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold" for="buName">Department / Business Unit Name</label>
+                                    <input type="text" class="form-control" id="buName" maxlength="100" required placeholder="e.g., R&D Laboratory">
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-5">
+                                        <label class="form-label small fw-semibold" for="buCode">Unit Code</label>
+                                        <input type="text" class="form-control" id="buCode" maxlength="30" required placeholder="e.g., RND-05">
+                                    </div>
+                                    <div class="col-7">
+                                        <label class="form-label small fw-semibold" for="buBudget">Monthly Budget (kg CO2e)</label>
+                                        <input type="number" step="0.01" min="1" class="form-control" id="buBudget" required placeholder="e.g., 3000">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold" for="buManager">Manager Name</label>
+                                    <input type="text" class="form-control" id="buManager" maxlength="100" required placeholder="e.g., Kavya Sharma">
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                                    <i class="bi bi-plus-lg me-1"></i>Register Business Unit
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-xl-8">
+                    <div class="card panel-card mb-3">
+                        <div class="card-header bg-white border-0 pt-3">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-diagram-3-fill text-success me-2"></i>Business Units &amp; Department Emissions</h6>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead>
+                                    <tr>
+                                        <th>Code</th>
+                                        <th>Department</th>
+                                        <th>Organization</th>
+                                        <th>Manager</th>
+                                        <th class="text-end">Total CO2e (kg)</th>
+                                        <th class="text-end">Monthly Budget</th>
+                                        <th class="text-end">Budget Used</th>
+                                        <th>Top Source</th>
+                                        <th class="text-center">Alerts</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="businessUnitsTableBody">
+                                    <tr><td colspan="9" class="text-center text-muted py-4">Loading business units...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card panel-card">
+                        <div class="card-header bg-white border-0 pt-3">
+                            <h6 class="fw-bold mb-0"><i class="bi bi-globe2 text-info me-2"></i>Registered Organizations</h6>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead>
+                                    <tr>
+                                        <th>Organization</th>
+                                        <th>Industry</th>
+                                        <th>Headquarters</th>
+                                        <th class="text-center">Business Units</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="organizationsTableBody">
+                                    <tr><td colspan="4" class="text-center text-muted py-3">Loading organizations...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: Configurable Emission Factors -->
+        <div class="tab-pane fade" id="tab-factors" role="tabpanel">
+            <div class="card panel-card">
+                <div class="card-header bg-white border-0 pt-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="fw-bold mb-0"><i class="bi bi-sliders2 text-warning me-2"></i>Configurable Emission Factors &amp; Alert Thresholds</h6>
+                        <small class="text-muted">Update kg CO2e per unit factors and high-emission alert thresholds stored in the database</small>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                            <tr>
+                                <th>Activity Type</th>
+                                <th>Display Name</th>
+                                <th>Category</th>
+                                <th>Unit</th>
+                                <th style="width: 170px;">Factor (kg CO2/unit)</th>
+                                <th style="width: 190px;">High-Emission Threshold (kg)</th>
+                                <th class="text-center">Recalculate Existing</th>
+                                <th class="text-end no-print">Action</th>
+                            </tr>
+                            </thead>
+                            <tbody id="factorsTableBody">
+                            <tr><td colspan="8" class="text-center text-muted py-4">Loading emission factors...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: Rule-Based Sustainability Recommendations -->
+        <div class="tab-pane fade" id="tab-recommendations" role="tabpanel">
+            <div class="card panel-card">
+                <div class="card-header bg-white border-0 pt-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-lightbulb-fill text-success me-2"></i>Tailored Emission Reduction Recommendations</h6>
+                    <small class="text-muted">Generated automatically from each department's highest-emitting category and alert profile</small>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead>
+                            <tr>
+                                <th>Department</th>
+                                <th>Priority</th>
+                                <th>Dominant Source</th>
+                                <th>Recommendation</th>
+                                <th>Estimated Reduction</th>
+                                <th>Rationale</th>
+                            </tr>
+                            </thead>
+                            <tbody id="recommendationsTableBody">
+                            <tr><td colspan="6" class="text-center text-muted py-4">Loading recommendations...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const state = {
+        dashboard: null,
+        organizations: [],
+        businessUnits: [],
+        activities: [],
+        factors: [],
+        charts: {
+            dept: null,
+            trend: null,
+            category: null
+        }
+    };
+
+    const CATEGORY_COLORS = {
+        ELECTRICITY: '#0ea5e9',
+        FUEL: '#f59e0b',
+        TRANSPORT: '#10b981',
+        OPERATIONAL: '#8b5cf6'
+    };
+
+    function showBanner(message, type = 'success') {
+        const banner = document.getElementById('alertBanner');
+        const text = document.getElementById('alertBannerText');
+        banner.className = `alert alert-${type} d-flex align-items-center justify-content-between shadow-sm`;
+        text.textContent = message;
+    }
+
+    function hideBanner() {
+        document.getElementById('alertBanner').classList.add('d-none');
+    }
+
+    function escapeHtml(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function formatNumber(val, decimals = 2) {
+        const num = Number(val ?? 0);
+        return num.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    async function fetchJson(url, options = {}) {
+        const response = await fetch(url, {
+            headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+            ...options
+        });
+        if (!response.ok) {
+            let errorMessage = `${response.status} ${response.statusText} (${url})`;
+            try {
+                const payload = await response.json();
+                if (payload.message) {
+                    errorMessage = payload.message;
+                }
+                if (payload.fieldErrors) {
+                    const details = Object.entries(payload.fieldErrors).map(([k, v]) => `${k}: ${v}`).join('; ');
+                    if (details) errorMessage += ` — ${details}`;
+                }
+            } catch (_) {
+                // Keep HTTP status message when response body is not JSON
+            }
+            throw new Error(errorMessage);
+        }
+        if (response.status === 204) return null;
+        return response.json();
+    }
+
+    async function loadAllData() {
+        try {
+            const [dashboard, organizations, businessUnits, activities, factors] = await Promise.all([
+                fetchJson('/api/reports/dashboard'),
+                fetchJson('/api/organizations'),
+                fetchJson('/api/business-units'),
+                fetchJson('/api/activities'),
+                fetchJson('/api/emission-factors')
+            ]);
+            state.dashboard = dashboard;
+            state.organizations = organizations || [];
+            state.businessUnits = businessUnits || [];
+            state.activities = activities || [];
+            state.factors = factors || [];
+
+            renderDashboard();
+            renderFormOptions();
+            renderActivitiesTable();
+            renderBusinessUnitsAndOrgs();
+            renderFactorsTable();
+            renderRecommendationsTable();
+        } catch (err) {
+            showBanner(`Unable to load API data: ${err.message}. Verify Spring Boot REST controllers are running.`, 'warning');
+        }
+    }
+
+    function renderDashboard() {
+        const d = state.dashboard;
+        if (!d) return;
+
+        document.getElementById('kpiTotalTons').textContent = `${formatNumber(d.totalCo2eMetricTons, 2)} t`;
+        document.getElementById('kpiTotalKg').textContent = `${formatNumber(d.totalCo2eKg, 2)} kg CO2e`;
+        document.getElementById('kpiBusinessUnits').textContent = state.businessUnits.length || (d.departmentReports ? d.departmentReports.length : 0);
+        document.getElementById('kpiTopDept').textContent = `Top emitter: ${d.topPollutingDepartment || 'N/A'} (${formatNumber(d.topPollutingDepartmentKg, 0)} kg)`;
+        document.getElementById('kpiHighAlerts').textContent = d.activeHighEmissionAlerts ?? 0;
+        document.getElementById('kpiTotalActivities').textContent = `Across ${d.totalActivitiesLogged ?? 0} logged activities`;
+
+        const mom = Number(d.monthlyChangePct ?? 0);
+        const yoy = Number(d.annualComparison?.yoyChangePct ?? 0);
+        const statusBadge = document.getElementById('kpiStatusBadge');
+        if ((d.activeHighEmissionAlerts ?? 0) > 3 || mom > 5) {
+            statusBadge.className = 'badge fs-6 text-bg-warning';
+            statusBadge.textContent = 'Needs Attention';
+        } else if (mom <= 0) {
+            statusBadge.className = 'badge fs-6 text-bg-success';
+            statusBadge.textContent = 'On Track (Reducing)';
+        } else {
+            statusBadge.className = 'badge fs-6 text-bg-info';
+            statusBadge.textContent = 'Moderate';
+        }
+        const momSign = mom > 0 ? '+' : '';
+        const yoySign = yoy > 0 ? '+' : '';
+        document.getElementById('kpiMomTrend').textContent = `MoM: ${momSign}${formatNumber(mom, 1)}% | YoY: ${yoySign}${formatNumber(yoy, 1)}%`;
+
+        if (d.annualComparison) {
+            document.getElementById('yoyBadge').textContent = `${d.annualComparison.currentYear} vs ${d.annualComparison.previousYear}`;
+        }
+
+        renderCharts(d);
+    }
+
+    function renderCharts(d) {
+        const reports = d.departmentReports || [];
+        const deptLabels = reports.map(r => r.departmentName);
+
+        if (state.charts.dept) state.charts.dept.destroy();
+        state.charts.dept = new Chart(document.getElementById('deptEmissionsChart'), {
+            type: 'bar',
+            data: {
+                labels: deptLabels,
+                datasets: [
+                    { label: 'Electricity', data: reports.map(r => r.electricityKg), backgroundColor: CATEGORY_COLORS.ELECTRICITY },
+                    { label: 'Fuel', data: reports.map(r => r.fuelKg), backgroundColor: CATEGORY_COLORS.FUEL },
+                    { label: 'Transport', data: reports.map(r => r.transportKg), backgroundColor: CATEGORY_COLORS.TRANSPORT },
+                    { label: 'Operational', data: reports.map(r => r.operationalKg), backgroundColor: CATEGORY_COLORS.OPERATIONAL }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: {
+                    x: { stacked: true },
+                    y: { stacked: true, beginAtZero: true, title: { display: true, text: 'kg CO2e' } }
+                }
+            }
+        });
+
+        const trends = d.annualComparison?.monthlyTrends || [];
+        if (state.charts.trend) state.charts.trend.destroy();
+        state.charts.trend = new Chart(document.getElementById('monthlyTrendChart'), {
+            type: 'line',
+            data: {
+                labels: trends.map(t => t.monthLabel),
+                datasets: [
+                    {
+                        label: 'Current Period (kg)',
+                        data: trends.map(t => t.totalCo2eKg),
+                        borderColor: '#0f766e',
+                        backgroundColor: 'rgba(15, 118, 110, 0.12)',
+                        fill: true,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Prior Year Same Month (kg)',
+                        data: trends.map(t => t.previousYearSameMonthCo2eKg),
+                        borderColor: '#94a3b8',
+                        borderDash: [5, 5],
+                        fill: false,
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: {
+                    y: { beginAtZero: true, title: { display: true, text: 'kg CO2e' } }
+                }
+            }
+        });
+
+        const totals = reports.reduce((acc, r) => {
+            acc.ELECTRICITY += r.electricityKg || 0;
+            acc.FUEL += r.fuelKg || 0;
+            acc.TRANSPORT += r.transportKg || 0;
+            acc.OPERATIONAL += r.operationalKg || 0;
+            return acc;
+        }, { ELECTRICITY: 0, FUEL: 0, TRANSPORT: 0, OPERATIONAL: 0 });
+
+        if (state.charts.category) state.charts.category.destroy();
+        state.charts.category = new Chart(document.getElementById('categoryShareChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Electricity', 'Fuel Combustion', 'Transportation', 'Operational'],
+                datasets: [{
+                    data: [totals.ELECTRICITY, totals.FUEL, totals.TRANSPORT, totals.OPERATIONAL],
+                    backgroundColor: [
+                        CATEGORY_COLORS.ELECTRICITY,
+                        CATEGORY_COLORS.FUEL,
+                        CATEGORY_COLORS.TRANSPORT,
+                        CATEGORY_COLORS.OPERATIONAL
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+
+    function renderFormOptions() {
+        const buSelect = document.getElementById('actBusinessUnitId');
+        const filterUnit = document.getElementById('filterUnit');
+        const prevActBu = buSelect.value;
+        const prevFilterUnit = filterUnit.value;
+
+        buSelect.innerHTML = '<option value="">Select department...</option>' +
+            state.businessUnits.map(bu => `<option value="${bu.id}">${escapeHtml(bu.name)} (${escapeHtml(bu.code)})</option>`).join('');
+        filterUnit.innerHTML = '<option value="">All Departments</option>' +
+            state.businessUnits.map(bu => `<option value="${bu.id}">${escapeHtml(bu.name)}</option>`).join('');
+
+        if (prevActBu) buSelect.value = prevActBu;
+        if (prevFilterUnit) filterUnit.value = prevFilterUnit;
+
+        const orgSelect = document.getElementById('buOrgId');
+        const prevOrg = orgSelect.value;
+        orgSelect.innerHTML = '<option value="">Select organization...</option>' +
+            state.organizations.map(org => `<option value="${org.id}">${escapeHtml(org.name)}</option>`).join('');
+        if (prevOrg) orgSelect.value = prevOrg;
+
+        populateActivityTypeOptions();
+    }
+
+    function populateActivityTypeOptions() {
+        const mode = document.getElementById('activityMode').value;
+        const allowedCategories = mode === 'ENERGY'
+            ? ['ELECTRICITY', 'FUEL']
+            : ['TRANSPORT', 'OPERATIONAL'];
+
+        document.getElementById('vehicleTypeGroup').classList.toggle('d-none', mode === 'ENERGY');
+
+        const matchingFactors = state.factors.filter(f => allowedCategories.includes(f.category));
+        const actTypeSelect = document.getElementById('actType');
+        actTypeSelect.innerHTML = matchingFactors.length
+            ? matchingFactors.map(f =>
+                `<option value="${escapeHtml(f.activityType)}" data-unit="${escapeHtml(f.unit)}">${escapeHtml(f.displayName)} (${f.factorKgCo2PerUnit} kg/${escapeHtml(f.unit)})</option>`
+            ).join('')
+            : '<option value="">No factors available</option>';
+
+        updateUnitHint();
+    }
+
+    function updateUnitHint() {
+        const select = document.getElementById('actType');
+        const selected = select.options[select.selectedIndex];
+        const unit = selected?.getAttribute('data-unit');
+        document.getElementById('actUnitHint').textContent = unit ? `(${unit})` : '';
+    }
+
+    function renderActivitiesTable() {
+        const unitFilter = document.getElementById('filterUnit').value;
+        const categoryFilter = document.getElementById('filterCategory').value;
+        const highOnly = document.getElementById('filterHighOnly').checked;
+
+        const filtered = state.activities.filter(a => {
+            if (unitFilter && String(a.businessUnitId) !== unitFilter) return false;
+            if (categoryFilter && a.category !== categoryFilter) return false;
+            if (highOnly && !a.highEmission) return false;
+            return true;
+        });
+
+        const tbody = document.getElementById('activitiesTableBody');
+        if (!filtered.length) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No matching emission activities found.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(a => {
+            const badge = a.highEmission
+                ? '<span class="badge badge-high-emission"><i class="bi bi-exclamation-circle me-1"></i>HIGH EMISSION</span>'
+                : '<span class="badge badge-normal-emission">NORMAL</span>';
+            const vehicleNote = a.vehicleType ? `<div class="text-muted small">${escapeHtml(a.vehicleType)}</div>` : '';
+            return `
+                <tr>
+                    <td class="text-nowrap">${escapeHtml(a.activityDate)}</td>
+                    <td><span class="fw-semibold">${escapeHtml(a.businessUnitName)}</span></td>
+                    <td><span class="badge text-bg-light border">${escapeHtml(a.categoryDisplayName || a.category)}</span></td>
+                    <td>${escapeHtml(a.description)}${vehicleNote}</td>
+                    <td class="text-end text-nowrap">${formatNumber(a.quantity, 2)} ${escapeHtml(a.unit)}</td>
+                    <td class="text-end fw-semibold">${formatNumber(a.co2eKg, 2)}</td>
+                    <td class="text-end text-muted">${formatNumber(a.co2eMetricTons, 3)}</td>
+                    <td>${badge}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function renderBusinessUnitsAndOrgs() {
+        const reportByUnitId = new Map((state.dashboard?.departmentReports || []).map(r => [r.businessUnitId, r]));
+        const buTbody = document.getElementById('businessUnitsTableBody');
+
+        if (!state.businessUnits.length) {
+            buTbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">No business units registered.</td></tr>';
+        } else {
+            buTbody.innerHTML = state.businessUnits.map(bu => {
+                const rep = reportByUnitId.get(bu.id);
+                const totalKg = rep ? rep.totalCo2eKg : 0;
+                const utilPct = rep ? rep.budgetUtilizationPct : 0;
+                const utilClass = utilPct >= 100 ? 'text-danger fw-bold' : (utilPct >= 75 ? 'text-warning fw-semibold' : 'text-success');
+                const alerts = rep ? rep.highEmissionCount : 0;
+                const dominant = rep ? rep.dominantCategory : 'N/A';
+
+                return `
+                    <tr>
+                        <td><span class="badge text-bg-secondary">${escapeHtml(bu.code)}</span></td>
+                        <td class="fw-semibold">${escapeHtml(bu.name)}</td>
+                        <td>${escapeHtml(bu.organizationName)}</td>
+                        <td>${escapeHtml(bu.managerName)}</td>
+                        <td class="text-end fw-semibold">${formatNumber(totalKg, 2)}</td>
+                        <td class="text-end">${formatNumber(bu.monthlyBudgetKgCo2, 0)} kg</td>
+                        <td class="text-end ${utilClass}">${formatNumber(utilPct, 1)}%</td>
+                        <td><span class="badge text-bg-light border">${escapeHtml(dominant)}</span></td>
+                        <td class="text-center">${alerts > 0 ? `<span class="badge text-bg-danger">${alerts}</span>` : '<span class="badge text-bg-success">0</span>'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        const orgTbody = document.getElementById('organizationsTableBody');
+        if (!state.organizations.length) {
+            orgTbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No organizations found.</td></tr>';
+        } else {
+            orgTbody.innerHTML = state.organizations.map(org => `
+                <tr>
+                    <td class="fw-semibold">${escapeHtml(org.name)}</td>
+                    <td>${escapeHtml(org.industry)}</td>
+                    <td>${escapeHtml(org.headquarters)}</td>
+                    <td class="text-center"><span class="badge text-bg-primary">${org.businessUnitCount}</span></td>
+                </tr>
+            `).join('');
+        }
+    }
+
+    function renderFactorsTable() {
+        const tbody = document.getElementById('factorsTableBody');
+        if (!state.factors.length) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No emission factors configured.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = state.factors.map(f => `
+            <tr data-factor-id="${f.id}">
+                <td><code>${escapeHtml(f.activityType)}</code></td>
+                <td class="fw-semibold">${escapeHtml(f.displayName)}</td>
+                <td><span class="badge text-bg-light border">${escapeHtml(f.category)}</span></td>
+                <td>${escapeHtml(f.unit)}</td>
+                <td>
+                    <input type="number" step="0.0001" min="0.0001" class="form-control form-control-sm factor-rate" value="${f.factorKgCo2PerUnit}">
+                </td>
+                <td>
+                    <input type="number" step="0.1" min="0.1" class="form-control form-control-sm factor-threshold" value="${f.highEmissionThresholdKg}">
+                </td>
+                <td class="text-center">
+                    <input type="checkbox" class="form-check-input factor-recalc" title="Recalculate existing matching entries">
+                </td>
+                <td class="text-end no-print">
+                    <button type="button" class="btn btn-sm btn-outline-primary btn-save-factor" onclick="saveFactor(${f.id}, this)">
+                        <i class="bi bi-save me-1"></i>Update
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function renderRecommendationsTable() {
+        const recs = state.dashboard?.recommendations || [];
+        const tbody = document.getElementById('recommendationsTableBody');
+        if (!recs.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No sustainability recommendations available yet.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = recs.map(r => {
+            const prioColor = r.priority === 'HIGH' ? 'danger' : (r.priority === 'MEDIUM' ? 'warning' : 'success');
+            return `
+                <tr>
+                    <td class="fw-semibold">${escapeHtml(r.departmentName)}</td>
+                    <td><span class="badge text-bg-${prioColor}">${escapeHtml(r.priority)}</span></td>
+                    <td>
+                        <span class="badge text-bg-light border">${escapeHtml(r.dominantCategory)}</span>
+                        <div class="small text-muted">${formatNumber(r.dominantCategorySharePct, 1)}% share</div>
+                    </td>
+                    <td>
+                        <div class="fw-semibold">${escapeHtml(r.title)}</div>
+                        <div class="small text-secondary">${escapeHtml(r.actionSummary)}</div>
+                    </td>
+                    <td class="text-success fw-semibold text-nowrap">${escapeHtml(r.estimatedReductionPotential)}</td>
+                    <td class="small text-muted">${escapeHtml(r.rationale)}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function saveFactor(factorId, buttonEl) {
+        const row = buttonEl.closest('tr');
+        const factorVal = parseFloat(row.querySelector('.factor-rate').value);
+        const thresholdVal = parseFloat(row.querySelector('.factor-threshold').value);
+        const recalc = row.querySelector('.factor-recalc').checked;
+
+        if (!(factorVal > 0) || !(thresholdVal > 0)) {
+            showBanner('Emission factor and threshold must both be positive numbers.', 'danger');
+            return;
+        }
+
+        try {
+            await fetchJson(`/api/emission-factors/${factorId}`, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    factorKgCo2PerUnit: factorVal,
+                    highEmissionThresholdKg: thresholdVal,
+                    recalculateExisting: recalc
+                })
+            });
+            showBanner('Emission factor updated successfully.', 'success');
+            await loadAllData();
+        } catch (err) {
+            showBanner(`Failed to update emission factor: ${err.message}`, 'danger');
+        }
+    }
+
+    document.getElementById('activityMode').addEventListener('change', populateActivityTypeOptions);
+    document.getElementById('actType').addEventListener('change', updateUnitHint);
+    document.getElementById('filterUnit').addEventListener('change', renderActivitiesTable);
+    document.getElementById('filterCategory').addEventListener('change', renderActivitiesTable);
+    document.getElementById('filterHighOnly').addEventListener('change', renderActivitiesTable);
+    document.getElementById('btnRefreshAll').addEventListener('click', loadAllData);
+
+    document.getElementById('logActivityForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const mode = document.getElementById('activityMode').value;
+        const businessUnitId = Number(document.getElementById('actBusinessUnitId').value);
+        const activityType = document.getElementById('actType').value;
+        const quantity = parseFloat(document.getElementById('actQuantity').value);
+        const activityDate = document.getElementById('actDate').value;
+        const description = document.getElementById('actDescription').value.trim();
+
+        const endpoint = mode === 'ENERGY' ? '/api/activities/energy' : '/api/activities/transport';
+        const payload = mode === 'ENERGY'
+            ? { businessUnitId, activityType, description, quantity, activityDate }
+            : {
+                businessUnitId,
+                activityType,
+                vehicleType: document.getElementById('actVehicleType').value.trim() || null,
+                description,
+                quantity,
+                activityDate
+            };
+
+        try {
+            const saved = await fetchJson(endpoint, { method: 'POST', body: JSON.stringify(payload) });
+            event.target.reset();
+            document.getElementById('actDate').value = new Date().toISOString().split('T')[0];
+            populateActivityTypeOptions();
+            const flagText = saved.highEmission ? ' [FLAGGED AS HIGH EMISSION]' : '';
+            showBanner(`Logged activity (${formatNumber(saved.co2eKg, 2)} kg CO2e)${flagText}.`, saved.highEmission ? 'warning' : 'success');
+            await loadAllData();
+        } catch (err) {
+            showBanner(`Failed to log activity: ${err.message}`, 'danger');
+        }
+    });
+
+    document.getElementById('addBusinessUnitForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const payload = {
+            organizationId: Number(document.getElementById('buOrgId').value),
+            name: document.getElementById('buName').value.trim(),
+            code: document.getElementById('buCode').value.trim(),
+            managerName: document.getElementById('buManager').value.trim(),
+            monthlyBudgetKgCo2: parseFloat(document.getElementById('buBudget').value)
+        };
+
+        try {
+            const created = await fetchJson('/api/business-units', { method: 'POST', body: JSON.stringify(payload) });
+            event.target.reset();
+            showBanner(`Business Unit "${created.name}" (${created.code}) registered.`, 'success');
+            await loadAllData();
+        } catch (err) {
+            showBanner(`Failed to register business unit: ${err.message}`, 'danger');
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('actDate').value = new Date().toISOString().split('T')[0];
+        loadAllData();
+    });
+</script>
+</body>
+</html>
