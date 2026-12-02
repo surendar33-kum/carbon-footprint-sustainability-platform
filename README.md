@@ -53,6 +53,13 @@ Open your browser at:
 2. **Pipeline Stages:** `Checkout from Git` → `Build & Unit Test` (`mvn clean test jacoco:report`) → `SonarQube Analysis` (`mvn sonar:sonar`) → `Package Application` (`mvn package -DskipTests`) → `Publish Artifact to Artifactory` (`rtUpload`).
 3. **SonarQube (`sonar-project.properties`):** Project key `carbon-footprint-platform`, JaCoCo XML path `target/site/jacoco/jacoco.xml`.
 
+## Team 15 Members
+- Velayudham S (2024510069) — Core Domain & Organization Management Lead
+- Balajishesan G (2024510020) — Activity Ingestion & Calculation Engine Lead
+- Aswinraj S (2024510046) — Analytics, Trends & Sustainability Recommendations Lead
+- Surendar S (2024510011) — Frontend Dashboard & Data Visualization Lead
+- Haris V (2024510028) — QA Testing, JaCoCo Coverage & CI/CD DevOps Lead
+
 ## Screenshots
 <img width="1896" height="760" alt="Screenshot 2026-12-02 191931" src="https://github.com/user-attachments/assets/6559bd6e-1995-4e45-93a8-730f3052826e" />
 <img width="1915" height="821" alt="Screenshot 2026-12-02 192053" src="https://github.com/user-attachments/assets/2044ef7d-f63b-45ba-8670-797ea95f2c5f" />
@@ -60,9 +67,4 @@ Open your browser at:
 
 <img width="1903" height="745" alt="Screenshot 2026-12-02 192152" src="https://github.com/user-attachments/assets/decd9515-9fa0-4de5-ad76-0e0ba9f62630" />
 <img width="1902" height="698" alt="Screenshot 2026-12-02 192216" src="https://github.com/user-attachments/assets/7f520d1a-99e5-4f79-803d-2d56604b617f" />
-## Team 15 Members
-- Velayudham S (2024510069) — Core Domain & Organization Management Lead
-- Balajishesan G (2024510020) — Activity Ingestion & Calculation Engine Lead
-- Aswinraj S (2024510046) — Analytics, Trends & Sustainability Recommendations Lead
-- Surendar S (2024510011) — Frontend Dashboard & Data Visualization Lead
-- Haris V (2024510028) — QA Testing, JaCoCo Coverage & CI/CD DevOps Lead
+
