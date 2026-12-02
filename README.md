@@ -54,11 +54,9 @@ Open your browser at:
 3. **SonarQube (`sonar-project.properties`):** Project key `carbon-footprint-platform`, JaCoCo XML path `target/site/jacoco/jacoco.xml`.
 
 ## Screenshots
-- `[<img width="1896" height="760" alt="image" src="https://github.com/user-attachments/assets/13359883-c49d-4dbe-bea1-98ea1a7fb406" />
-Placeholder: Sustainability Dashboard Overview]`
-- `<img width="1915" height="821" alt="Screenshot 2026-12-02 192053" src="https://github.com/user-attachments/assets/f690383c-2378-4ba6-bbb9-3fcd95a6520d" />
-[Placeholder: Department & Monthly Trend Charts]`
-- `[<img width="1912" height="752" alt="Screenshot 2026-12-02 192129" src="https://github.com/user-attachments/assets/fde155bf-4d64-4335-b471-6a279f6727fd" />
-Placeholder: Jenkins Pipeline & SonarQube Quality Gate]`
+<img width="1896" height="760" alt="Screenshot 2026-12-02 191931" src="https://github.com/user-attachments/assets/6559bd6e-1995-4e45-93a8-730f3052826e" />
+<img width="1915" height="821" alt="Screenshot 2026-12-02 192053" src="https://github.com/user-attachments/assets/2044ef7d-f63b-45ba-8670-797ea95f2c5f" />
+<img width="1912" height="752" alt="Screenshot 2026-12-02 192129" src="https://github.com/user-attachments/assets/7191f51a-3c47-45c3-9f4f-e0beddce542b" />
+
 <img width="1903" height="745" alt="Screenshot 2026-12-02 192152" src="https://github.com/user-attachments/assets/decd9515-9fa0-4de5-ad76-0e0ba9f62630" />
 <img width="1902" height="698" alt="Screenshot 2026-12-02 192216" src="https://github.com/user-attachments/assets/7f520d1a-99e5-4f79-803d-2d56604b617f" />
