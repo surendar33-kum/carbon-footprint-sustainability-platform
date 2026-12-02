@@ -60,3 +60,9 @@ Open your browser at:
 
 <img width="1903" height="745" alt="Screenshot 2026-12-02 192152" src="https://github.com/user-attachments/assets/decd9515-9fa0-4de5-ad76-0e0ba9f62630" />
 <img width="1902" height="698" alt="Screenshot 2026-12-02 192216" src="https://github.com/user-attachments/assets/7f520d1a-99e5-4f79-803d-2d56604b617f" />
+## Team 15 Members
+- Velayudham S (2024510069) — Core Domain & Organization Management Lead
+- Balajishesan G (2024510020) — Activity Ingestion & Calculation Engine Lead
+- Aswinraj S (2024510046) — Analytics, Trends & Sustainability Recommendations Lead
+- Surendar S (2024510011) — Frontend Dashboard & Data Visualization Lead
+- Haris V (2024510028) — QA Testing, JaCoCo Coverage & CI/CD DevOps Lead
